@@ -355,3 +355,161 @@ a { color: var(--brass-deep); }
   border-radius: 10px; background: var(--surface); border: 1px solid var(--line);
 }
 .works-grid figcaption { font-size: 0.85rem; color: var(--ink-muted); margin-top: 0.4rem; }
+
+/* ── плавающая кнопка связи (правый нижний угол) ────────────── */
+.fab-contact {
+  position: fixed; right: 16px; bottom: 16px; z-index: 950;
+}
+.fab-toggle {
+  list-style: none; width: 52px; height: 52px; border-radius: 50%;
+  background: var(--pine); color: #fff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(42, 33, 24, .28);
+  border: 2px solid rgba(255, 255, 255, .35);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.fab-toggle::-webkit-details-marker { display: none; }
+.fab-toggle:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.fab-icon-open { width: 24px; height: 24px; }
+.fab-icon-close { display: none; font-size: 1.7rem; line-height: 1; font-weight: 400; }
+.fab-contact[open] .fab-icon-open { display: none; }
+.fab-contact[open] .fab-icon-close { display: inline; }
+.fab-menu {
+  position: absolute; right: 0; bottom: 62px;
+  display: flex; flex-direction: column; gap: 0.45rem; align-items: flex-end;
+}
+.fab-item {
+  display: inline-flex; align-items: center; gap: 0.5rem; white-space: nowrap;
+  padding: 0.55rem 0.95rem; border-radius: 999px; text-decoration: none;
+  font-size: 0.92rem; font-weight: 600; color: #fff;
+  box-shadow: 0 4px 12px rgba(42, 33, 24, .22);
+}
+.fab-item:hover { filter: brightness(1.08); }
+.fab-item .social-icon { width: 19px; height: 19px; color: #fff; }
+.fab-tg { background: #229ED9; }
+.fab-wa { background: #25D366; }
+.fab-call { background: var(--brass-deep); }
+
+/* ── новогоднее оформление (включается только в сезон 1 дек — 15 янв) ── */
+.winter-garland,
+.winter-banner,
+.nav-winter {
+  display: none;
+}
+html.winter-season .nav-winter {
+  display: inline; color: #A62824; font-weight: 600;
+}
+html.winter-season .winter-garland {
+  display: block; flex: 0 0 100%; width: 100%;
+  margin: -0.45rem 0 0.15rem; overflow: hidden; pointer-events: none;
+}
+.winter-garland svg { display: block; width: 100%; height: 38px; }
+@media (max-width: 599px) {
+  .winter-garland svg { height: 26px; }
+  html.winter-season .winter-garland { margin: -0.35rem 0 0.05rem; }
+}
+.garland-ball {
+  animation: garland-sway 3.6s ease-in-out infinite alternate;
+}
+@keyframes garland-sway {
+  from { transform: rotate(-3.5deg); }
+  to { transform: rotate(3.5deg); }
+}
+
+/* Снег и кнопка «Снег вкл/выкл» (левый нижний угол — не пересекается со связью) */
+.winter-snow {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 900;
+}
+.winter-snow-toggle {
+  position: fixed; left: 16px; bottom: 16px; z-index: 950;
+  width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(70, 88, 76, .35);
+  background: rgba(247, 242, 231, .92); color: #2B5B84;
+  font-size: 1.25rem; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 10px rgba(42, 33, 24, .18);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.winter-snow-toggle:hover { transform: translateY(-1px); background: #fff; }
+.winter-snow-toggle.is-off { opacity: 0.55; color: var(--ink-muted); }
+
+/* Сдержанные «снежные шапки» на главных кнопках и плашках в сезон */
+html.winter-season .btn-order,
+html.winter-season .btn-wb,
+html.winter-season .btn-ozon,
+html.winter-season .winter-banner-btn,
+html.winter-season .winter-banner {
+  position: relative;
+}
+html.winter-season .btn-order::before,
+html.winter-season .btn-wb::before,
+html.winter-season .btn-ozon::before,
+html.winter-season .winter-banner-btn::before {
+  content: ""; position: absolute; left: 6px; right: 6px; top: -4px; height: 7px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 90%, #fff 55%, transparent 58%) 0 0 / 26% 100% repeat-x,
+    linear-gradient(#fff, #eef5fb);
+  border-radius: 999px 999px 6px 6px;
+  box-shadow: 0 1px 2px rgba(42, 33, 24, .18);
+}
+html.winter-season .winter-banner::before {
+  content: ""; position: absolute; left: 14px; right: 14px; top: -5px; height: 9px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 95%, #fff 55%, transparent 58%) 0 0 / 44px 100% repeat-x,
+    linear-gradient(#fff, #eef5fb);
+  border-radius: 999px 999px 6px 6px;
+  box-shadow: 0 1px 3px rgba(42, 33, 24, .16);
+}
+
+/* Новогодний баннер вверху главной */
+html.winter-season .winter-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.8rem 1.2rem; margin: 0.4rem 0 1.25rem; padding: 1rem 1.25rem;
+  box-sizing: border-box; max-width: 100%;
+  border-radius: 12px; border: 1.5px solid var(--brass);
+  background: linear-gradient(135deg, #2B4635 0%, #3A5A46 100%);
+  color: #F7F2E7;
+  box-shadow: 0 4px 14px rgba(42, 33, 24, .14);
+}
+.winter-banner-body { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; max-width: 100%; }
+.winter-banner-title {
+  margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: 0.01em; color: #fff;
+}
+.winter-banner-deadline {
+  margin: 0; display: inline-block; align-self: flex-start;
+  padding: 0.25rem 0.65rem; border-radius: 12px;
+  background: rgba(217, 164, 38, .22); border: 1px solid rgba(243, 211, 122, .55);
+  color: #FCE9B8; font-size: 0.88rem; font-weight: 600;
+}
+.winter-banner-btn {
+  background: #C62828; color: #fff; white-space: nowrap;
+}
+@media (max-width: 599px) {
+  html.winter-season .winter-banner { padding: 0.85rem 1rem; }
+  .winter-banner-title { font-size: 1.05rem; }
+  .winter-banner-deadline { font-size: 0.82rem; }
+  .winter-banner-btn { width: 100%; box-sizing: border-box; }
+}
+
+/* Страница новогодней подборки */
+.holiday-deadline-pill {
+  display: inline-block; margin: 0 0 0.8rem; padding: 0.35rem 0.85rem;
+  border-radius: 999px; background: #2B4635; color: #FCE9B8;
+  border: 1px solid var(--brass); font-size: 0.92rem; font-weight: 600;
+}
+.holiday-section { margin: 2.2rem 0; scroll-margin-top: 1rem; }
+.holiday-section > h2 {
+  display: flex; align-items: baseline; gap: 0.6rem;
+  margin: 0 0 0.6rem; padding-bottom: 0.4rem; font-size: 1.3rem;
+  border-bottom: 2px dashed var(--brass);
+}
+.holiday-lead { margin: 0 0 1.1rem; max-width: 760px; color: var(--ink-muted); }
+.holiday-more { margin: 1.2rem 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .garland-ball { animation: none; }
+  .fab-toggle, .winter-snow-toggle { transition: none; }
+}

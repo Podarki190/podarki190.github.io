@@ -10,6 +10,7 @@ import { SHARY } from './shary.js';
 import {
   renderIndexPage, renderProductPage, renderStaticPage,
   renderServicesIndex, renderServicePage, renderBlogIndex, renderBlogPost,
+  renderHolidayPage, HOLIDAY_PAGE_SLUG,
 } from './render.js';
 import { renderSitemap, renderRobotsTxt } from './sitemap.js';
 import { renderYml } from './feed.js';
@@ -61,7 +62,7 @@ export async function buildSite({ wbToken, baseUrl, outDir, fetchFn = fetch }) {
     new URL('./links.js', import.meta.url),
     // Файлы подтверждения прав — Яндекс.Вебмастер и Дзен. Выдаются под конкретный
     // сайт, при смене домена оба сервиса выдают новые.
-    ...['style.css', 'search.js', 'order-form.js', 'product-nav.js', 'favicon.png', 'favicon.svg',
+    ...['style.css', 'search.js', 'order-form.js', 'product-nav.js', 'winter.js', 'favicon.png', 'favicon.svg',
       'icons.svg', '404.html', 'yandex_647c4b8adf060779.html',
       'zen_Jszj4lUwzl1Hir3cl4Dta56w64HLNyMOMkBh8JVTv5VvXqDiXRpUmhY5E1yYFNaT.html']
       .map(a => new URL(`../static/${a}`, import.meta.url)),
@@ -134,6 +135,11 @@ export async function buildSite({ wbToken, baseUrl, outDir, fetchFn = fetch }) {
     }
   }
 
+  // Новогодняя подборка: зимние часы, именные ёлочные шары, услуги и блог.
+  const holidayDir = path.join(outDir, HOLIDAY_PAGE_SLUG);
+  await mkdir(holidayDir, { recursive: true });
+  await writeFile(path.join(holidayDir, 'index.html'), renderHolidayPage(products, version, now));
+
   // У каждой темы свой адрес и своя страница — иначе поисковик её не увидит.
   const themePages = [];
   for (const theme of ALL_THEMES) {
@@ -153,6 +159,7 @@ export async function buildSite({ wbToken, baseUrl, outDir, fetchFn = fetch }) {
     path.join(outDir, 'sitemap.xml'),
     renderSitemap(products, baseUrl, [
       ...PAGES.map(p => p.slug),
+      HOLIDAY_PAGE_SLUG,
       SERVICES_INDEX.slug,
       ...SERVICES.map(s => `${SERVICES_INDEX.slug}/${s.slug}`),
       BLOG_INDEX.slug,

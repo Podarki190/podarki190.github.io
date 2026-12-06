@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderIndexPage, renderProductPage, renderStaticPage, renderBlogPost, escapeHtml } from '../src/render.js';
+import { renderIndexPage, renderProductPage, renderStaticPage, renderBlogPost, renderHolidayPage, HOLIDAY_PAGE_SLUG, escapeHtml } from '../src/render.js';
 import { PAGES, captionFromFile } from '../src/pages.js';
 import { SERVICES, SERVICE_GROUPS } from '../src/services.js';
 
@@ -344,4 +344,40 @@ test('product page carries image and price for search snippets, feed matches', a
   assert.match(yml, /<price>1890<\/price>/);
   assert.equal((yml.match(/<picture>/g) || []).length, 3);
   assert.match(yml, /Часы настенные &quot;Локомотив Ярославль&quot;/);
+});
+
+test('pageShell connects winter.js, garland and floating contact button with relative paths', () => {
+  const index = renderIndexPage([product], 'deadbeef');
+  const prod = renderProductPage(product, 'deadbeef');
+  assert.match(index, /<script type="module" src="winter\.js\?v=deadbeef"><\/script>/);
+  assert.match(prod, /<script type="module" src="\.\.\/\.\.\/winter\.js\?v=deadbeef"><\/script>/);
+  assert.match(index, /class="winter-garland"/);
+  assert.match(index, /class="winter-banner"/);
+  assert.match(index, /Успейте заказать до 25 декабря/);
+  assert.match(index, /class="fab-contact"/);
+  assert.match(index, /class="fab-item fab-tg" href="https:\/\/t\.me\/Podarki190"/);
+  assert.match(index, /class="fab-item fab-wa" href="https:\/\/wa\.me\/79266642121/);
+  assert.match(index, /class="fab-item fab-call" href="tel:\+79266642121"/);
+});
+
+test('renderHolidayPage renders winter clocks, shary, holiday services and blog with relative paths', () => {
+  const winterClock = {
+    ...product,
+    nmId: 777,
+    slug: 'chasy-snegir',
+    name: 'Часы настенные "Снегирь и зимний лес"',
+    description: 'Зимний пейзаж со снегирём и снегом.',
+  };
+  const html = renderHolidayPage([winterClock, product], 'a1b2c3d4');
+  assert.match(html, /<title>Новогодние подарки Клин — подарки на Новый год 2027 на заказ/);
+  assert.match(html, /<h1>Новогодние подарки в Клину — подарки на Новый год 2027 на заказ<\/h1>/);
+  assert.match(html, new RegExp(`<link rel="canonical" href="https://lazerklin\\.ru/${HOLIDAY_PAGE_SLUG}/">`));
+  assert.match(html, /href="\.\.\/tovar\/chasy-snegir\/"/);
+  assert.doesNotMatch(html, /href="\.\.\/tovar\/chasy-nastennye-lokomotiv-yaroslavl\/"/);
+  for (const slug of ['novyi-god', 'elochnye-igrushki', 'advent-kalendari', 'kalendari', 'kruzhki', 'korporativnye-podarki', 'sertifikaty']) {
+    assert.ok(html.includes(`href="../uslugi/${slug}/"`), `нет ссылки на услугу ${slug}`);
+  }
+  assert.ok(html.includes('href="../blog/"'), 'нет ссылки на блог');
+  assert.match(html, /src="\.\.\/winter\.js\?v=a1b2c3d4"/);
+  assert.doesNotMatch(html, /(href|src)="\/[^/]/);
 });

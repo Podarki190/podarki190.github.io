@@ -11,22 +11,102 @@ import { BLOG_INDEX, publishedPosts } from './blog.js';
 import { SERVICES, SERVICES_INDEX, SERVICE_GROUPS } from './services.js';
 import { ALL_THEMES, themesOf, isLayered } from './themes.js';
 import { isMug } from './wbCatalog.js';
+import { SHARY } from './shary.js';
 
 // Имя мастерской совпадает с доменом lazerklin.ru, карточкой на Яндекс Картах
 // и группой ВК: поисковику проще связать их в один бизнес, когда везде одно имя.
 const SITE_NAME = 'Лазер Клин';
 const SITE_TAGLINE = 'мастерская лазерной резки и гравировки';
 
+// Сезонный рубильник: переведите в false, чтобы полностью убрать зимнее
+// оформление (снег, гирлянду, снежные шапки и баннер на главной) на сборке.
+// При true всё зимнее само включается только с 1 декабря по 15 января по Москве.
+export const WINTER_SEASON_ENABLED = true;
+export const HOLIDAY_PAGE_SLUG = 'novyi-god-podarki';
+
+const HOLIDAY_SERVICE_SLUGS = [
+  'novyi-god',
+  'elochnye-igrushki',
+  'advent-kalendari',
+  'kalendari',
+  'kruzhki',
+  'korporativnye-podarki',
+  'sertifikaty',
+];
+
 function renderNav(prefix, current, { all = false } = {}) {
-  const item = (href, label, active) =>
-    `<a href="${href}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
+  const item = (href, label, active, cls = '') =>
+    `<a${cls ? ` class="${cls}"` : ''} href="${href}"${active ? ' aria-current="page"' : ''}>${label}</a>`;
   return [
     item(`${prefix}`, 'Каталог', current === 'index'),
     item(`${prefix}${SERVICES_INDEX.slug}/`, SERVICES_INDEX.nav, current === SERVICES_INDEX.slug),
     item(`${prefix}${BLOG_INDEX.slug}/`, BLOG_INDEX.nav, current === BLOG_INDEX.slug),
+    ...(all
+      ? [item(`${prefix}${HOLIDAY_PAGE_SLUG}/`, 'Новогодние подарки', current === HOLIDAY_PAGE_SLUG)]
+      : (WINTER_SEASON_ENABLED
+        ? [item(`${prefix}${HOLIDAY_PAGE_SLUG}/`, 'Подарки к НГ', current === HOLIDAY_PAGE_SLUG, 'nav-winter')]
+        : [])),
     ...PAGES.filter(p => all || !p.footerOnly)
       .map(p => item(`${prefix}${p.slug}/`, p.nav, current === p.slug)),
   ].join('\n      ');
+}
+
+// Гирлянда из ёлочных шаров вдоль верха шапки: лёгкий встроенный SVG без
+// сторонних картинок, показывается только при классе winter-season на <html>.
+function renderWinterGarland() {
+  if (!WINTER_SEASON_ENABLED) return '';
+  const balls = [
+    [60, 22, '#C62828', 0],
+    [155, 28, '#D9A426', 1],
+    [255, 22, '#2E7D32', 2],
+    [355, 28, '#1976D2', 3],
+    [455, 22, '#C62828', 4],
+    [550, 29, '#D9A426', 5],
+    [645, 22, '#2E7D32', 6],
+    [745, 28, '#1976D2', 7],
+    [845, 22, '#C62828', 8],
+    [945, 28, '#D9A426', 9],
+    [1040, 22, '#2E7D32', 10],
+  ];
+  const ornaments = balls.map(([x, y, fill, i]) =>
+    `<g class="garland-ball" style="transform-origin:${x}px ${y - 10}px;animation-delay:${(i * 0.27).toFixed(2)}s">`
+    + `<rect x="${x - 2.5}" y="${y - 11}" width="5" height="4" rx="1" fill="#C9A24B"/>`
+    + `<circle cx="${x}" cy="${y}" r="8.5" fill="${fill}"/>`
+    + `<ellipse cx="${x - 2.8}" cy="${y - 2.8}" rx="2.4" ry="1.5" transform="rotate(-30 ${x - 2.8} ${y - 2.8})" fill="#fff" opacity=".65"/>`
+    + `</g>`
+  ).join('');
+  return `<div class="winter-garland" aria-hidden="true">
+  <svg viewBox="0 0 1100 42" preserveAspectRatio="xMidYMin slice" focusable="false">
+    <path d="M0 6 Q137 22 275 8 Q412 22 550 8 Q687 22 825 8 Q962 22 1100 6" fill="none" stroke="#35523D" stroke-width="2.2" stroke-linecap="round"/>
+    ${ornaments}
+  </svg>
+</div>`;
+}
+
+// Плавающая кнопка связи в правом нижнем углу: раскрывается в личный Telegram
+// (не канал), WhatsApp и звонок. Работает без JS на нативном <details>.
+function renderFloatingContact(prefix, v = '') {
+  const waHref = escapeHtml(buildWhatsAppLink('Здравствуйте! Пишу с сайта lazerklin.ru'));
+  return `<details class="fab-contact">
+  <summary class="fab-toggle" aria-label="Связаться с нами" title="Связаться с нами">
+    <svg class="fab-icon fab-icon-open" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-3 9H7V9h10v2zm-3 3H7v-2h7v2z"/></svg>
+    <span class="fab-icon fab-icon-close" aria-hidden="true">×</span>
+  </summary>
+  <div class="fab-menu">
+    <a class="fab-item fab-tg" href="${buildTelegramLink()}" target="_blank" rel="noopener">
+      <svg class="social-icon" aria-hidden="true"><use href="${prefix}icons.svg${v}#tg"></use></svg>
+      <span>Telegram</span>
+    </a>
+    <a class="fab-item fab-wa" href="${waHref}" target="_blank" rel="noopener">
+      <svg class="social-icon" aria-hidden="true"><use href="${prefix}icons.svg${v}#wa"></use></svg>
+      <span>WhatsApp</span>
+    </a>
+    <a class="fab-item fab-call" href="${buildTelLink()}">
+      <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>
+      <span>${formatPhone(PHONE)}</span>
+    </a>
+  </div>
+</details>`;
 }
 
 // Оба номера кликабельны: на телефоне это звонок в одно касание, на
@@ -39,6 +119,7 @@ function renderPhones() {
 
 function renderHeader(prefix, current) {
   return `<header class="site-header">
+${renderWinterGarland()}
   <a class="brand" href="${prefix}">
     <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="2"
@@ -178,6 +259,7 @@ function renderOpenGraph({ title, description, path: ogPath = '', image = '', ty
 // держит старый style.css из кэша, и правки вёрстки не доезжают до людей.
 function pageShell({ title, description, body, prefix = '', scripts = [], version = '', current = '', og = {}, head = '' }) {
   const v = version ? `?v=${version}` : '';
+  const allScripts = WINTER_SEASON_ENABLED ? [...scripts, 'winter.js'] : scripts;
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -199,7 +281,8 @@ ${renderHeader(prefix, current)}
 ${body}
 </main>
 ${renderFooter(prefix, current, v)}
-${scripts.map(s => `<script type="module" src="${prefix}${s}${v}"></script>`).join('\n')}${METRIKA_ID ? `
+${renderFloatingContact(prefix, v)}
+${allScripts.map(s => `<script type="module" src="${prefix}${s}${v}"></script>`).join('\n')}${METRIKA_ID ? `
 <script>
 (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
 m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,
@@ -241,7 +324,17 @@ export function renderIndexPage(allProducts, version = '', theme = null) {
     ? theme.heading || `${theme.label} — настенные часы`
     : 'Уникальные настенные часы — ручная работа мастеров из города Клин';
 
-  const body = `<h1>${escapeHtml(heading)}</h1>
+  const winterBanner = !theme && WINTER_SEASON_ENABLED
+    ? `<section class="winter-banner" aria-label="Новогодние подарки">
+  <div class="winter-banner-body">
+    <p class="winter-banner-title">Подарки к Новому году</p>
+    <p class="winter-banner-deadline">Успейте заказать до 25 декабря — чтобы подарок пришёл к празднику</p>
+  </div>
+  <a class="btn winter-banner-btn" href="${HOLIDAY_PAGE_SLUG}/">Новогодняя подборка →</a>
+</section>\n`
+    : '';
+
+  const body = `${winterBanner}<h1>${escapeHtml(heading)}</h1>
 <input id="search" type="search" placeholder="Поиск по названию...">
 <div class="chips" id="chips">
     ${chips}
@@ -576,5 +669,97 @@ ${renderSimilar(neighbours.similar)}`;
     version,
     og: { path: `tovar/${product.slug}/`, image: product.photos?.[0] ?? product.photo, type: 'product' },
     head: productJsonLd(product),
+  });
+}
+
+// Новогодняя подборка (/novyi-god-podarki/): зимние часы из каталога, именные
+// ёлочные шары, праздничные услуги мастерской и ссылки на блог.
+export function renderHolidayPage(allProducts = [], version = '', now = new Date()) {
+  const winterClocks = allProducts.filter(
+    p => !p.shar && !isMug(p) && themesOf(p).includes('zima'),
+  );
+  const clocksShown = winterClocks.slice(0, 48);
+  const sharyList = allProducts.filter(p => p.shar);
+  const sharySource = sharyList.length ? sharyList : SHARY;
+  const sharyShown = sharySource.slice(0, 24);
+
+  const bySlug = new Map(SERVICES.map(s => [s.slug, s]));
+  const holidayServices = HOLIDAY_SERVICE_SLUGS.map(slug => bySlug.get(slug)).filter(Boolean);
+  const recentPosts = publishedPosts(now).slice(0, 3);
+
+  const clocksSection = clocksShown.length
+    ? `<section class="holiday-section" id="chasy">
+  <h2>Зимние и новогодние настенные часы <span class="services-count">${winterClocks.length}</span></h2>
+  <p class="holiday-lead">Часы ручной работы из Клина с зимними, снежными и новогодними сюжетами. Диаметр 33 см, бесшумный кварцевый механизм, бесплатная доставка по России.</p>
+  <div class="grid">
+${clocksShown.map(p => renderCard(p, '../tovar/')).join('\n')}
+  </div>
+  ${winterClocks.length > clocksShown.length
+    ? `<p class="holiday-more"><a class="btn btn-order" href="../tema/zima/">Смотреть все ${winterClocks.length} зимних моделей →</a></p>`
+    : ''}
+</section>`
+    : `<section class="holiday-section" id="chasy">
+  <h2>Зимние и новогодние настенные часы</h2>
+  <p class="holiday-lead">Более 5000 макетов настенных часов ручной работы, в том числе зимние и новогодние сюжеты — <a href="../">открыть весь каталог</a>.</p>
+</section>`;
+
+  const sharySection = `<section class="holiday-section" id="shary">
+  <h2>Именные ёлочные шары из дерева <span class="services-count">${sharySource.length}</span></h2>
+  <p class="holiday-lead">Деревянные новогодние шары с именами на ёлку — по ${SHAR_PRICE} ₽. Показаны ${sharyShown.length} вариантов из ${sharySource.length}: найдите нужное имя через <a href="../">поиск в каталоге</a> или закажите любое имя на странице <a href="../uslugi/elochnye-igrushki/">«Ёлочные игрушки»</a>.</p>
+  <div class="grid">
+${sharyShown.map(p => renderCard(p, '../tovar/')).join('\n')}
+  </div>
+</section>`;
+
+  const servicesSection = `<section class="holiday-section" id="uslugi">
+  <h2>Новогодние подарки и сувениры на заказ</h2>
+  <p class="holiday-lead">Делаем подарки в мастерской «Лазер Клин» по вашим идеям и макетам — от штучных именных сувениров до корпоративных тиражей.</p>
+  <div class="services-grid">
+  ${holidayServices.map(s => `<a class="service-card" href="../${SERVICES_INDEX.slug}/${s.slug}/">
+    ${s.photo
+      ? `<img class="${s.photo.startsWith('http') ? 'tall' : ''}" src="${servicePhotoSrc(s, '../')}" loading="lazy" alt="${escapeHtml(s.nav)}">`
+      : '<div class="service-noimg" aria-hidden="true"></div>'}
+    <h3>${escapeHtml(s.nav)}</h3>
+    <p>${escapeHtml(s.short)}</p>
+  </a>`).join('\n  ')}
+  </div>
+</section>`;
+
+  const blogSection = `<section class="holiday-section" id="blog">
+  <h2>Из блога мастерской</h2>
+  <p class="holiday-lead">Рассказываем, как делаем подарки, какие материалы выбираем и что у нас заказывают к праздникам. Все статьи — в <a href="../${BLOG_INDEX.slug}/">блоге мастерской</a>.</p>
+  ${recentPosts.length ? `<div class="services-grid">
+  ${recentPosts.map(post => `<a class="service-card" href="../${BLOG_INDEX.slug}/${post.slug}/">
+    <img src="../${BLOG_INDEX.slug}/${post.slug}/1.jpg" loading="lazy" alt="${escapeHtml(post.alts[0])}">
+    <h3>${escapeHtml(post.h1)}</h3>
+    <p>${escapeHtml(truncate(post.description, 150))}</p>
+  </a>`).join('\n  ')}
+  </div>` : ''}
+</section>`;
+
+  const body = `<article class="page services-page holiday-page">
+  <h1>Новогодние подарки в Клину — подарки на Новый год 2027 на заказ</h1>
+  <p class="holiday-deadline-pill">Успейте заказать до 25 декабря — чтобы подарок пришёл к празднику</p>
+  <p class="services-lead">Собрали на одной странице всё к Новому году 2027: настенные часы с зимними сюжетами, именные ёлочные шары, адвент-календари, кружки, корпоративные подарки и подарочные сертификаты. Изготовление за 1 рабочий день, фото и видео готового заказа до оплаты, доставка по всей России бесплатная.</p>
+  <nav class="chips services-jump" aria-label="Разделы новогодней подборки">
+    <a class="chip" href="#chasy">Зимние часы</a>
+    <a class="chip" href="#shary">Именные шары</a>
+    <a class="chip" href="#uslugi">Услуги к Новому году</a>
+    <a class="chip" href="#blog">Блог мастерской</a>
+  </nav>
+  ${clocksSection}
+  ${sharySection}
+  ${servicesSection}
+  ${blogSection}
+</article>`;
+
+  return pageShell({
+    title: 'Новогодние подарки Клин — подарки на Новый год 2027 на заказ | Лазер Клин',
+    description: 'Новогодние подарки Клин: настенные часы с зимними сюжетами, именные ёлочные шары, адвент-календари и сувениры. Подарки на Новый год 2027 на заказ с бесплатной доставкой.',
+    body,
+    prefix: '../',
+    version,
+    current: HOLIDAY_PAGE_SLUG,
+    og: { path: `${HOLIDAY_PAGE_SLUG}/`, image: 'uslugi/novyi-god.jpg' },
   });
 }

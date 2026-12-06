@@ -96,6 +96,12 @@ test('buildSite writes index, one page per product with a photo, sitemap and rob
   await readFile(path.join(outDir, 'style.css'), 'utf8');
   await readFile(path.join(outDir, 'search.js'), 'utf8');
   await readFile(path.join(outDir, 'order-form.js'), 'utf8');
+  await readFile(path.join(outDir, 'winter.js'), 'utf8');
+
+  // страница новогодней подборки и её адрес в карте сайта
+  const holidayHtml = await readFile(path.join(outDir, 'novyi-god-podarki', 'index.html'), 'utf8');
+  assert.match(holidayHtml, /Новогодние подарки/);
+  assert.ok(sitemap.includes('/novyi-god-podarki/'), 'новогодней подборки нет в sitemap');
 
   await rm(outDir, { recursive: true, force: true });
 });

@@ -87,3 +87,10 @@ test('the subject is read from the start of the description, not the gift pitch'
 test('anything unrecognised falls back to the catch-all theme', () => {
   assert.deepEqual(themes('Часы настенные "Медовое время"'), [OTHER_THEME.id]);
 });
+
+test('winter and New Year plots get the zima tag from title or first 300 chars of description', () => {
+  assert.ok(themes('Часы настенные "Снегирь на ветке"').includes('zima'));
+  assert.ok(themes('Часы настенные "Уют"', 'На циферблате зимний лес, снеговик и новогодняя ёлка.').includes('zima'));
+  const farAway = 'Обычный сюжет с цветами и садом. '.repeat(12) + 'Отличный подарок на Новый год и Рождество.';
+  assert.ok(!themes('Часы настенные "Летний сад"', farAway).includes('zima'));
+});
