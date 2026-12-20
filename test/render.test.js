@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderIndexPage, renderProductPage, renderStaticPage, renderBlogPost, renderHolidayPage, HOLIDAY_PAGE_SLUG, escapeHtml } from '../src/render.js';
+import { renderIndexPage, renderProductPage, renderStaticPage, renderServicePage, renderBlogPost, renderHolidayPage, HOLIDAY_PAGE_SLUG, escapeHtml } from '../src/render.js';
 import { PAGES, captionFromFile } from '../src/pages.js';
 import { SERVICES, SERVICE_GROUPS } from '../src/services.js';
 
@@ -380,4 +380,16 @@ test('renderHolidayPage renders winter clocks, shary, holiday services and blog 
   assert.ok(html.includes('href="../blog/"'), 'нет ссылки на блог');
   assert.match(html, /src="\.\.\/winter\.js\?v=a1b2c3d4"/);
   assert.doesNotMatch(html, /(href|src)="\/[^/]/);
+});
+
+test('order and service forms include honeypot, consent checkbox, contact method and textarea', () => {
+  const service = SERVICES.find(s => s.slug === 'chasy-na-zakaz');
+  for (const html of [renderProductPage(product), renderServicePage(service)]) {
+    assert.match(html, /<textarea id="address"/);
+    assert.match(html, /id="website"[^>]*tabindex="-1"/);
+    assert.match(html, /id="consent" type="checkbox" required/);
+    assert.match(html, /href="\.\.\/\.\.\/pravovaya-informaciya\/"/);
+    assert.match(html, /name="contactMethod" value="telegram"/);
+    assert.match(html, /id="order-error"/);
+  }
 });

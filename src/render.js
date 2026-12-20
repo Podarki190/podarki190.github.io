@@ -2,7 +2,7 @@ import {
   SITE_URL,
   PHONE, PHONES, ORIGINAL_PRICE, SALE_PRICE, LAYERED_PRICE, SHIPPING_TEXT, ORDER_ENDPOINT,
   METRIKA_ID, YANDEX_VERIFICATION, GOOGLE_VERIFICATION, MUG_PRICE, MUG_ORIGINAL_PRICE,
-  SHAR_PRICE, SHAR_ORIGINAL_PRICE, buildOzonLink,
+  SHAR_PRICE, SHAR_ORIGINAL_PRICE, CONTACT_METHODS, buildOzonLink,
   formatPhone, buildTelLink, buildWhatsAppLink, buildTelegramLink, buildMaxLink, buildWbLink,
   buildCardWhatsAppMessage, truncate, renderSocials,
 } from './links.js';
@@ -431,6 +431,27 @@ export function renderServicesIndex(version = '') {
   });
 }
 
+// Общие элементы защиты и удобства для обеих форм (товар и услуга):
+// выбор способа связи, скрытое honeypot-поле от ботов, согласие на ПДн и блок ошибки.
+function renderFormExtras(prefix = '../../') {
+  const choices = CONTACT_METHODS.map((m, i) => `
+        <label class="contact-pill"><input type="radio" name="contactMethod" value="${m.id}"${i === 0 ? ' checked' : ''}><span>${m.label}</span></label>`).join('');
+  return `
+      <fieldset class="contact-choice">
+        <legend>Как удобнее ответить?</legend>
+        <div class="contact-pills">${choices}
+        </div>
+      </fieldset>
+      <div class="order-hp" aria-hidden="true">
+        <label>Сайт или компания <input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <label class="order-consent">
+        <input id="consent" type="checkbox" required>
+        <span>Согласен на обработку данных по <a href="${prefix}pravovaya-informaciya/" target="_blank" rel="noopener">политике конфиденциальности</a></span>
+      </label>
+      <p id="order-error" class="order-error" role="alert" hidden></p>`;
+}
+
 // Заявка на услугу. Механика та же, что у заказа часов (order-form.js), и поля
 // те же — иначе пришлось бы переписывать скрипт приёма на стороне Google.
 // Отличается только смысл: человек не оформляет покупку, а просит расчёт.
@@ -443,11 +464,11 @@ function renderRequestForm(subject) {
       ${PHONES.map(phone => `<a class="btn btn-call" href="${buildTelLink(phone)}">Позвонить ${formatPhone(phone)}</a>`).join('\n      ')}
     </div>
     <form id="order-form" data-kind="callback" data-name="${safe}" data-nmid="">
-      <label>Имя <input id="fio" required></label>
-      <label>Телефон <input id="phone" type="tel" required></label>
-      <label>Что нужно сделать <input id="address" required placeholder="материал, размер, тираж, срок"></label>
+      <label>Имя <input id="fio" name="fio" autocomplete="name" required minlength="2" placeholder="Как к вам обращаться"></label>
+      <label>Телефон <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+7 (___) ___-__-__"></label>
+      <label>Что нужно сделать <textarea id="address" name="address" rows="3" required minlength="5" placeholder="Например: часы с фотографией, размер 33 см, нужны к пятнице"></textarea></label>${renderFormExtras('../../')}
       ${ORDER_ENDPOINT ? `<button class="btn btn-order" type="button" id="order-send">Отправить заявку</button>
-      <p class="order-alt">или напишите нам сами:</p>` : ''}
+      <p class="order-alt">Есть фото, логотип или макет? Пришлите сразу в мессенджер — так посчитаем быстрее:</p>` : ''}
       <button class="btn btn-wa" type="submit" data-target="whatsapp">Написать в WhatsApp</button>
       <button class="btn btn-tg" type="submit" data-target="telegram">Написать в Telegram</button>
     </form>
@@ -647,9 +668,9 @@ export function renderProductPage(product, version = '', neighbours = {}) {
     ${renderOrderButtons(product)}
     <form id="order-form" data-name="${safeName}" data-nmid="${product.nmId}">
       <h2>Оформить заказ</h2>
-      <label>ФИО <input id="fio" required></label>
-      <label>Телефон <input id="phone" type="tel" required></label>
-      <label>Город и адрес доставки <input id="address" required></label>
+      <label>ФИО <input id="fio" name="fio" autocomplete="name" required minlength="2" placeholder="Иванов Иван"></label>
+      <label>Телефон <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+7 (___) ___-__-__"></label>
+      <label>Город и адрес доставки <textarea id="address" name="address" rows="2" required minlength="5" placeholder="Город, улица или пункт выдачи СДЭК / Яндекс"></textarea></label>${renderFormExtras('../../')}
       ${ORDER_ENDPOINT ? `<button class="btn btn-order" type="button" id="order-send">Оформить заказ</button>
       <p class="order-alt">или напишите нам сами:</p>` : ''}
       <button class="btn btn-wa" type="submit" data-target="whatsapp">Отправить в WhatsApp</button>

@@ -4,6 +4,7 @@ import {
   PHONE, PHONE_EXTRA, TELEGRAM, ORIGINAL_PRICE, SALE_PRICE, formatPhone,
   buildTelLink, buildWhatsAppLink, buildTelegramLink, buildWbLink,
   buildCardWhatsAppMessage, buildOrderMessage, buildOrderNumber, truncate,
+  formatPhoneMask, normalizeRuPhone, validateOrderFields,
 } from '../src/links.js';
 
 test('constants match the seller contact info and fixed pricing', () => {
@@ -83,4 +84,56 @@ test('truncate cuts long text at a word boundary and adds an ellipsis', () => {
   assert.ok(result.length <= 106);
   assert.ok(result.endsWith('…'));
   assert.ok(!result.includes('б'));
+});
+
+test('formatPhoneMask formats Russian mobile numbers as user types', () => {
+  assert.equal(formatPhoneMask('89266642121'), '+7 (926) 664-21-21');
+  assert.equal(formatPhoneMask('9266642121'), '+7 (926) 664-21-21');
+  assert.equal(formatPhoneMask('+7 903 220 33 55'), '+7 (903) 220-33-55');
+  assert.equal(formatPhoneMask(''), '');
+});
+
+test('normalizeRuPhone accepts valid Russian numbers and rejects junk', () => {
+  assert.equal(normalizeRuPhone('+7 (926) 664-21-21'), '+79266642121');
+  assert.equal(normalizeRuPhone('89027542793'), '+79027542793');
+  assert.equal(normalizeRuPhone('9156098814'), '+79156098814');
+  assert.equal(normalizeRuPhone('+79999999999'), null);
+  assert.equal(normalizeRuPhone('12345'), null);
+  assert.equal(normalizeRuPhone('+70001234567'), null);
+});
+
+test('validateOrderFields blocks bot garbage like address="1" and allows real orders', () => {
+  const bot = validateOrderFields({
+    kind: 'callback', fio: 'Анна', phone: '+79156098814', address: '1',
+  });
+  assert.equal(bot.ok, false);
+  assert.equal(bot.field, 'address');
+
+  const badName = validateOrderFields({
+    kind: 'order', fio: 'bot123', phone: '+79156098814', address: 'Клин, ул. Ленина 5',
+  });
+  assert.equal(badName.ok, false);
+  assert.equal(badName.field, 'fio');
+
+  const badPhone = validateOrderFields({
+    kind: 'order', fio: 'Иван', phone: '+79999999999', address: 'Клин, ул. Ленина 5',
+  });
+  assert.equal(badPhone.ok, false);
+  assert.equal(badPhone.field, 'phone');
+
+  const good = validateOrderFields({
+    kind: 'callback', fio: 'Татьяна', phone: '8 (902) 754-27-93', address: 'Часы с фото 33 см',
+  });
+  assert.equal(good.ok, true);
+  assert.equal(good.phone, '+79027542793');
+});
+
+test('buildOrderMessage includes preferred contact method when provided', () => {
+  const msg = buildOrderMessage({
+    kind: 'callback', name: 'Часы на заказ', fio: 'Анна',
+    phone: '+79156098814', address: 'Часы с логотипом 33 см',
+    orderNumber: '8814-1312', contactMethod: 'telegram',
+  });
+  assert.match(msg, /Удобно связаться: Telegram/);
+  assert.match(msg, /Вопрос: Часы с логотипом 33 см/);
 });

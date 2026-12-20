@@ -130,10 +130,60 @@ a { color: var(--brass-deep); }
 .similar .grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 
 /* ── форма заказа ──────────────────────────────────────────── */
-#order-form { display: flex; flex-direction: column; gap: 0.6rem; max-width: 420px; margin-top: 2rem; }
+#order-form { display: flex; flex-direction: column; gap: 0.65rem; max-width: 440px; margin-top: 2rem; }
 #order-form h2 { font-size: 1.2rem; margin: 0; }
-#order-form label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; color: var(--ink-muted); }
-#order-form input { padding: 0.6rem; font-size: 1rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+#order-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--ink-muted); }
+#order-form input,
+#order-form textarea {
+  padding: 0.6rem 0.7rem; font-size: 1rem; font-family: inherit;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink);
+}
+#order-form textarea { resize: vertical; min-height: 4.5rem; line-height: 1.45; }
+#order-form input:focus,
+#order-form textarea:focus { outline: 2px solid var(--brass); outline-offset: 1px; }
+
+/* выбор способа связи */
+.contact-choice { border: none; padding: 0; margin: 0.1rem 0 0; }
+.contact-choice legend { font-size: 0.9rem; color: var(--ink-muted); margin-bottom: 0.35rem; padding: 0; }
+.contact-pills { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+#order-form .contact-pill {
+  flex-direction: row; align-items: center; gap: 0; cursor: pointer;
+  margin: 0; font-size: 0.9rem; color: var(--ink);
+}
+.contact-pill input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.contact-pill span {
+  display: inline-block; padding: 0.4rem 0.75rem; border-radius: 999px;
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.contact-pill input:checked + span {
+  background: var(--pine); border-color: var(--pine); color: #fff; font-weight: 600;
+}
+.contact-pill input:focus-visible + span { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+/* скрытое honeypot-поле от ботов: визуально убрано за экран, не display:none */
+.order-hp {
+  position: absolute; left: -9999px; width: 1px; height: 1px;
+  overflow: hidden; opacity: 0; pointer-events: none;
+}
+
+/* согласие на обработку ПДн */
+#order-form .order-consent {
+  flex-direction: row; align-items: flex-start; gap: 0.5rem;
+  font-size: 0.85rem; line-height: 1.35; cursor: pointer; color: var(--ink-muted);
+}
+#order-form .order-consent input {
+  width: 1.05rem; height: 1.05rem; margin-top: 0.12rem; flex-shrink: 0;
+  accent-color: var(--pine);
+}
+
+/* сообщение об ошибке валидации */
+.order-error {
+  margin: 0; padding: 0.6rem 0.75rem; border-radius: 8px;
+  background: #fff1f0; border: 1px solid #f5b5b0; color: #9c2b23;
+  font-size: 0.9rem; line-height: 1.4;
+}
 
 /* ── подтверждение заказа ──────────────────────────────────── */
 .order-done {

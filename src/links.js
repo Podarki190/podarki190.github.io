@@ -96,23 +96,99 @@ export function buildOrderNumber(phone, date = new Date()) {
   return `${tail}-${day}${month}`;
 }
 
-export function buildOrderMessage({ kind, name, nmId, fio, phone, address, orderNumber }) {
+export const CONTACT_METHODS = [
+  { id: 'phone', label: 'Позвонить' },
+  { id: 'telegram', label: 'Telegram' },
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'max', label: 'Макс' },
+];
+
+export function contactMethodLabel(id) {
+  return CONTACT_METHODS.find(m => m.id === id)?.label || '';
+}
+
+// Форматирует вводимый номер на лету в привычный вид +7 (999) 123-45-67.
+export function formatPhoneMask(raw) {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('8')) digits = '7' + digits.slice(1);
+  else if (!digits.startsWith('7') && digits.length <= 10) digits = '7' + digits;
+  digits = digits.slice(0, 11);
+  const rest = digits.slice(1);
+  let out = '+7';
+  if (rest.length > 0) out += ' (' + rest.slice(0, 3);
+  if (rest.length >= 3) out += ')';
+  if (rest.length > 3) out += ' ' + rest.slice(3, 6);
+  if (rest.length > 6) out += '-' + rest.slice(6, 8);
+  if (rest.length > 8) out += '-' + rest.slice(8, 10);
+  return out;
+}
+
+// Приводит российский номер к формату +7XXXXXXXXXX или возвращает null, если
+// это не похоже на настоящий номер (не 11 цифр, неверный код, 10 одинаковых цифр).
+export function normalizeRuPhone(raw) {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 10 && /^[3-9]/.test(digits)) digits = '7' + digits;
+  if (digits.length === 11 && digits.startsWith('8')) digits = '7' + digits.slice(1);
+  if (!/^7[3-9]\d{9}$/.test(digits)) return null;
+  if (/^7(\d)\1{9}$/.test(digits)) return null;
+  return '+' + digits;
+}
+
+// Проверка полей формы заказа / заявки. Отсекает пустой мусор вроде «1» в
+// комментарии и случайные наборы цифр от ботов, но не мешает живым людям.
+export function validateOrderFields({ kind = 'order', fio = '', phone = '', address = '' }) {
+  const cleanFio = String(fio).trim();
+  const fioLetters = cleanFio.match(/[а-яёa-z]/gi) || [];
+  if (cleanFio.length < 2 || fioLetters.length < 2) {
+    return { ok: false, field: 'fio', error: 'Укажите, пожалуйста, имя (не короче двух букв).' };
+  }
+  if (/\d/.test(cleanFio) || /https?:\/\/|www\./i.test(cleanFio)) {
+    return { ok: false, field: 'fio', error: 'В поле «Имя» не должно быть цифр или ссылок.' };
+  }
+
+  const normalizedPhone = normalizeRuPhone(phone);
+  if (!normalizedPhone) {
+    return { ok: false, field: 'phone', error: 'Введите корректный российский номер телефона, например +7 (926) 123-45-67.' };
+  }
+
+  const cleanAddress = String(address).trim();
+  const addressLetters = cleanAddress.match(/[а-яёa-z]/gi) || [];
+  if (cleanAddress.length < 5 || addressLetters.length < 3) {
+    return {
+      ok: false,
+      field: 'address',
+      error: kind === 'callback'
+        ? 'Опишите, пожалуйста, задачу чуть подробнее (хотя бы пару слов: что нужно сделать).'
+        : 'Укажите город и адрес доставки или пункт выдачи (хотя бы пару слов).',
+    };
+  }
+
+  return { ok: true, fio: cleanFio, phone: normalizedPhone, address: cleanAddress };
+}
+
+export function buildOrderMessage({ kind, name, nmId, fio, phone, address, orderNumber, contactMethod }) {
+  const methodLabel = contactMethod ? (contactMethodLabel(contactMethod) || contactMethod) : '';
   if (kind === 'callback') {
-    return [
+    const lines = [
       `Здравствуйте! Вопрос по услуге «${name}».`,
       `Заявка № ${orderNumber || buildOrderNumber(phone)}`,
       `Имя: ${fio}`,
       `Телефон: ${phone}`,
-      `Вопрос: ${address}`,
-    ].join('\n');
+    ];
+    if (methodLabel) lines.push(`Удобно связаться: ${methodLabel}`);
+    lines.push(`Вопрос: ${address}`);
+    return lines.join('\n');
   }
-  return [
+  const lines = [
     `Здравствуйте! Хочу заказать «${name}» (арт. ${nmId}).`,
     `Заказ № ${orderNumber || buildOrderNumber(phone)}`,
     `ФИО: ${fio}`,
     `Телефон: ${phone}`,
-    `Город/адрес доставки: ${address}`,
-  ].join('\n');
+  ];
+  if (methodLabel) lines.push(`Удобно связаться: ${methodLabel}`);
+  lines.push(`Город/адрес доставки: ${address}`);
+  return lines.join('\n');
 }
 
 export function truncate(text, maxLen) {
